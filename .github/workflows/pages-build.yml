@@ -1,0 +1,35 @@
+name: Vite Pages build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build GitHub Pages bundle
+        run: npm run build
+      - name: Verify repository subpath in generated assets
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, existsSync } from 'node:fs'
+          const html = readFileSync('dist/index.html', 'utf8')
+          if (!existsSync('dist/assets')) throw new Error('Missing dist/assets')
+          if (!html.includes('/e-plantShopping/assets/')) {
+            throw new Error('Built asset URLs must use /e-plantShopping/assets/')
+          }
+          console.log('PASS: Vite output targets the expected GitHub Pages subpath')
+          JS
